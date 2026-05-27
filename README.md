@@ -1,5 +1,3 @@
-<div align="center">
-
 # API-Meter
 
 **API 余额桌面看板 — 一站式监控多家 AI 服务商账户余额**
