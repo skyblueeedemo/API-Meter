@@ -1,0 +1,23 @@
+[package]
+name = "api-meter"
+version = "0.1.0"
+description = "API balance desktop monitor"
+authors = ["API-Meter"]
+edition = "2021"
+
+[lib]
+name = "api_meter_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+keyring = "3"
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon"] }
+tokio = { version = "1", features = ["time"] }

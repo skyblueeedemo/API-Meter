@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "API-Meter",
+  "version": "0.1.0",
+  "identifier": "com.skyblueee.api-meter",
+  "build": {
+    "beforeDevCommand": "npm.cmd run dev -- --host 127.0.0.1",
+    "beforeBuildCommand": "npm.cmd run build",
+    "devUrl": "http://127.0.0.1:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "API-Meter",
+        "width": 1080,
+        "height": 720,
+        "minWidth": 860,
+        "minHeight": 620,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/icon-32x32.png", "icons/icon-128x128.png", "icons/icon-256x256.png", "icons/icon.ico"],
+    "category": "DeveloperTool",
+    "shortDescription": "API balance desktop monitor",
+    "longDescription": "API-Meter keeps API provider balances visible from a small desktop dashboard."
+  }
+}

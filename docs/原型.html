@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>API-Meter · API 余额看板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f1f5f9;
+            font-family: 'Segoe UI', 'SF Pro Text', system-ui, -apple-system, 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        /* 主窗口模拟 — 类桌面软件卡片风格 */
+        .app-window {
+            max-width: 880px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        /* 标题栏（模拟原生窗口条） */
+        .titlebar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: rgba(255,255,255,0.98);
+            border-bottom: 1px solid #e9edf2;
+        }
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo {
+            background: #0f172a;
+            width: 28px;
+            height: 28px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .title-text {
+            font-weight: 600;
+            font-size: 16px;
+            color: #0f172a;
+            letter-spacing: -0.2px;
+        }
+        .window-controls {
+            display: flex;
+            gap: 12px;
+            color: #8c9aaf;
+            font-size: 14px;
+        }
+        .window-controls span {
+            cursor: default;
+            transition: 0.1s;
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            padding: 28px 28px 32px;
+        }
+
+        /* Provider 切换条 */
+        .provider-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            border-bottom: 1px solid #eef2f6;
+            padding-bottom: 12px;
+        }
+        .provider-btn {
+            background: none;
+            border: none;
+            padding: 8px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #475569;
+            background-color: #f8fafc;
+        }
+        .provider-btn.active {
+            background: #0f172a;
+            color: white;
+            box-shadow: 0 2px 6px rgba(15,23,42,0.12);
+        }
+        .provider-btn.coming-soon {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        .provider-btn.coming-soon:hover {
+            background: #f1f5f9;
+        }
+
+        /* 余额仪表板 */
+        .balance-dashboard {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 32px;
+            border: 1px solid #e9edf2;
+        }
+        .balance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .balance-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .last-updated {
+            font-size: 12px;
+            color: #5b6e8c;
+            background: #ffffffcc;
+            padding: 4px 12px;
+            border-radius: 30px;
+            backdrop-filter: blur(2px);
+        }
+        .balance-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 12px;
+        }
+        .balance-card {
+            flex: 1;
+            min-width: 150px;
+            background: white;
+            border-radius: 24px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.03);
+            border: 1px solid #eef2f6;
+            transition: 0.1s ease;
+        }
+        .balance-label {
+            font-size: 13px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #5b6e8c;
+            margin-bottom: 10px;
+        }
+        .balance-amount {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+        .balance-amount small {
+            font-size: 14px;
+            font-weight: 500;
+            color: #5b6e8c;
+        }
+        .currency-badge {
+            display: inline-block;
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1e40af;
+            margin-top: 8px;
+        }
+        .account-status {
+            margin-top: 16px;
+            font-size: 13px;
+            background: #e6f0ff;
+            padding: 8px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #075985;
+        }
+
+        /* 配置区域 */
+        .config-section {
+            background: #ffffff;
+            border-radius: 24px;
+            border: 1px solid #eef2f6;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
+        .section-title {
+            font-weight: 600;
+            font-size: 18px;
+            color: #0f172a;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .api-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        .input-group {
+            flex: 2;
+            min-width: 220px;
+        }
+        .input-group label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .api-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fefefe;
+            font-size: 13px;
+            font-family: monospace;
+            transition: 0.2s;
+        }
+        .api-input:focus {
+            outline: none;
+            border-color: #0f172a;
+            box-shadow: 0 0 0 2px rgba(15,23,42,0.1);
+        }
+        .btn {
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        .btn-primary {
+            background: #0f172a;
+            color: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-primary:hover {
+            background: #1e293b;
+            transform: scale(0.97);
+        }
+        .btn-outline {
+            border: 1px solid #cbd5e1;
+            background: white;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .refresh-control {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+        }
+        select {
+            padding: 8px 14px;
+            border-radius: 30px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            font-size: 13px;
+        }
+        .badge {
+            background: #eef2ff;
+            color: #1e3a8a;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-tray {
+            margin-top: 20px;
+            border-top: 1px solid #ecf3f9;
+            padding-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #5b6e8c;
+        }
+        .tray-icon {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            background: #f8fafc;
+            padding: 4px 12px;
+            border-radius: 50px;
+        }
+        hr {
+            margin: 16px 0;
+            border: none;
+            border-top: 1px solid #edf2f7;
+        }
+        .footnote {
+            font-size: 11px;
+            text-align: center;
+            margin-top: 24px;
+            color: #94a3b8;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+<div class="app-window">
+    <!-- 模拟原生标题栏 (轻桌面风格) -->
+    <div class="titlebar">
+        <div class="title-section">
+            <div class="logo">⚡</div>
+            <span class="title-text">API-Meter · 余额看板</span>
+            <span class="badge" style="background:#eef2ff;">轻量 · 托盘常驻</span>
+        </div>
+        <div class="window-controls">
+            <span>─</span>
+            <span>□</span>
+            <span>✕</span>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- Provider 切换区 (扩展能力演示) -->
+        <div class="provider-bar">
+            <button class="provider-btn active" data-provider="deepseek">DeepSeek</button>
+            <button class="provider-btn coming-soon" data-provider="xiaomi" disabled>小米 (即将支持)</button>
+            <button class="provider-btn coming-soon" data-provider="custom" disabled>其他 API · 即将扩展</button>
+        </div>
+
+        <!-- 余额核心面板 (动态数据模拟) -->
+        <div class="balance-dashboard" id="balancePanel">
+            <div class="balance-header">
+                <h2>💰 实时余额</h2>
+                <div class="last-updated" id="lastUpdateTime">更新于 刚刚</div>
+            </div>
+            <div class="balance-cards" id="balanceCards">
+                <!-- 动态JS渲染余额卡片 -->
+            </div>
+            <div class="account-status" id="accountStatus">
+                🟢 账户可用 · 正常
+            </div>
+        </div>
+
+        <!-- 配置 & API Key 管理 -->
+        <div class="config-section">
+            <div class="section-title">
+                <span>🔐</span> API 认证
+                <span class="badge" style="margin-left: auto;">加密存储 · 系统凭据保险箱</span>
+            </div>
+            <div class="api-row">
+                <div class="input-group">
+                    <label>API Key (DeepSeek / 对应服务商)</label>
+                    <input type="password" class="api-input" id="apiKeyInput" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx" value="sk-demo_DemoKey_2026_balance">
+                </div>
+                <button class="btn btn-primary" id="saveApiBtn">保存密钥</button>
+                <button class="btn btn-outline" id="clearApiBtn">清除</button>
+            </div>
+            <div class="flex-between">
+                <div class="refresh-control">
+                    <button class="btn btn-primary" id="manualRefreshBtn">🔄 手动刷新余额</button>
+                    <div class="auto-refresh">
+                        <span>⏱️ 自动刷新</span>
+                        <select id="autoRefreshSelect">
+                            <option value="0">关闭</option>
+                            <option value="30">每 30 秒</option>
+                            <option value="60" selected>每 1 分钟</option>
+                            <option value="300">每 5 分钟</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="tray-icon">
+                    <span>🖥️ 系统托盘运行中</span>
+                    <span style="font-size: 14px;">●</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 未来扩展提示 & 多 Provider 架构预览 -->
+        <div style="background: #f9fbfd; border-radius: 20px; padding: 12px 18px; border: 1px solid #ecf3f9;">
+            <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+                <span style="font-size: 13px; font-weight: 500;">🧩 可扩展架构已就绪</span>
+                <span class="badge">✔️ DeepSeek</span>
+                <span class="badge" style="background:#f1f5f9;">🚧 小米 API (规划)</span>
+                <span class="badge" style="background:#f1f5f9;">⚙️ 自定义 Provider</span>
+                <span style="font-size: 12px; color:#3b5d8f;">统一接口 · 一键扩展</span>
+            </div>
+        </div>
+        <div class="footnote">
+            💡 模拟界面 — 支持多服务商切换架构，API Key 本地加密保存（由 Tauri 后端安全存储）<br>
+            当前展示 DeepSeek 余额示例数据，未来增加小米、通义千问等同样风格
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 模拟数据与多 provider 演示 ----------
+    // 余额数据结构
+    const mockBalances = {
+        deepseek: {
+            provider: "deepseek",
+            currency: "CNY",
+            total_balance: 126.38,
+            granted_balance: 18.50,
+            topped_up_balance: 107.88,
+            is_available: true,
+            raw_message: "标准计费模式",
+            last_updated: new Date().toLocaleTimeString()
+        },
+        xiaomi: {   // 预留演示格式，小米风格
+            provider: "xiaomi",
+            currency: "CNY",
+            total_balance: 35.00,
+            available_quota: 35.00,
+            usage_today: 2.34,
+            is_available: true,
+            raw_message: "小米IoT配额余额",
+            last_updated: new Date().toLocaleTimeString()
+        }
+    };
+
+    // 当前激活的 provider (默认 deepseek)
+    let currentProvider = "deepseek";
+    // 自动刷新计时器
+    let autoRefreshTimer = null;
+    // API Key 模拟存储 (实际应该用后端加密, 此处模拟保存记忆)
+    let savedApiKeys = {
+        deepseek: "sk-demo_DemoKey_2026_balance",
+        xiaomi: "mi_dev_key_placeholder"
+    };
+
+    // 获取当前provider的余额显示数据 (根据不同结构统一映射)
+    function getDisplayBalance(provider) {
+        if (provider === "deepseek") {
+            const data = mockBalances.deepseek;
+            return {
+                total: data.total_balance,
+                granted: data.granted_balance,
+                toppedUp: data.topped_up_balance,
+                currency: data.currency,
+                available: data.is_available,
+                extraNote: data.raw_message
+            };
+        } else if (provider === "xiaomi") {
+            const data = mockBalances.xiaomi;
+            return {
+                total: data.total_balance,
+                granted: null,
+                toppedUp: null,
+                availableQuota: data.available_quota,
+                currency: data.currency,
+                available: data.is_available,
+                extraNote: data.raw_message
+            };
+        }
+        return null;
+    }
+
+    // 渲染余额卡片 (根据当前provider)
+    function renderBalanceCards() {
+        const container = document.getElementById("balanceCards");
+        if (!container) return;
+        const display = getDisplayBalance(currentProvider);
+        if (!display) {
+            container.innerHTML = `<div style="padding:20px; text-align:center;">无法获取余额信息</div>`;
+            return;
+        }
+
+        // 针对不同provider展示不同的余额卡片结构
+        if (currentProvider === "deepseek") {
+            container.innerHTML = `
+                <div class="balance-card">
+                    <div class="balance-label">💰 总余额</div>
+                    <div class="balance-amount">${display.total.toFixed(2)}<small> ${display.currency}</small></div>
+                    <div class="currency-badge">含赠送+充值</div>
+                </div>
+                <div class="balance-card">
+                    <div class="balance-label">🎁 赠送额度</div>
+                    <div class="balance-amount">${display.granted.toFixed(2)}<small> ${display.currency}</small></div>
+                    <div class="currency-badge">已过期 / 优先消耗?</div>
+                </div>
+                <div class="balance-card">
+                    <div class="balance-label">💳 充值余额</div>
+                    <div class="balance-amount">${display.toppedUp.toFixed(2)}<small> ${display.currency}</small></div>
+                    <div class="currency-badge">永不过期</div>
+                </div>
+            `;
+        } else if (currentProvider === "xiaomi") {
+            container.innerHTML = `
+                <div class="balance-card">
+                    <div class="balance-label">📊 可用配额余额</div>
+                    <div class="balance-amount">${display.total.toFixed(2)}<small> ${display.currency}</small></div>
+                    <div class="currency-badge">小米IoT剩余额度</div>
+                </div>
+                <div class="balance-card">
+                    <div class="balance-label">📈 今日已用</div>
+                    <div class="balance-amount">2.34<small> ${display.currency}</small></div>
+                    <div class="currency-badge">预估</div>
+                </div>
+                <div class="balance-card">
+                    <div class="balance-label">🔔 状态</div>
+                    <div class="balance-amount" style="font-size:20px;">正常<small></small></div>
+                    <div class="currency-badge">${display.extraNote}</div>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `<div class="balance-card">敬请期待扩展</div>`;
+        }
+
+        // 更新账户状态小条
+        const statusDiv = document.getElementById("accountStatus");
+        if (statusDiv) {
+            if (display.available) {
+                statusDiv.innerHTML = `🟢 账户可用 · ${display.extraNote || "正常"}  |  当前服务商: ${currentProvider === 'deepseek' ? 'DeepSeek API' : '小米预留'}`;
+            } else {
+                statusDiv.innerHTML = `🔴 账户异常或欠费 · 请检查API余额`;
+            }
+        }
+
+        // 更新时间戳
+        const timeSpan = document.getElementById("lastUpdateTime");
+        if (timeSpan) {
+            const now = new Date();
+            timeSpan.innerText = `更新于 ${now.toLocaleTimeString()}`;
+        }
+    }
+
+    // 模拟刷新API余额 (调用后端接口的模拟)
+    function refreshBalance() {
+        // 模拟加载动画效果 (简单反馈)
+        const refreshBtn = document.getElementById("manualRefreshBtn");
+        const originalText = refreshBtn?.innerHTML;
+        if (refreshBtn) refreshBtn.innerHTML = "⏳ 刷新中...";
+        
+        setTimeout(() => {
+            // 模拟更新余额数据 (实际应当请求真实API, 这里做动态模拟)
+            if (currentProvider === "deepseek") {
+                // 模拟余额变化：稍微随机微调，体现实时感
+                const currentTotal = mockBalances.deepseek.total_balance;
+                const delta = (Math.random() * 0.2 - 0.1).toFixed(2);
+                let newTotal = currentTotal + parseFloat(delta);
+                newTotal = Math.max(0.1, newTotal);
+                mockBalances.deepseek.total_balance = parseFloat(newTotal.toFixed(2));
+                mockBalances.deepseek.granted_balance = parseFloat((mockBalances.deepseek.granted_balance - 0.01).toFixed(2));
+                if (mockBalances.deepseek.granted_balance < 0) mockBalances.deepseek.granted_balance = 0;
+                mockBalances.deepseek.last_updated = new Date().toLocaleTimeString();
+            } else if (currentProvider === "xiaomi") {
+                // 模拟小米配额微减
+                let quota = mockBalances.xiaomi.total_balance - 0.02;
+                mockBalances.xiaomi.total_balance = Math.max(0, parseFloat(quota.toFixed(2)));
+                mockBalances.xiaomi.last_updated = new Date().toLocaleTimeString();
+            }
+            
+            renderBalanceCards();
+            if (refreshBtn) refreshBtn.innerHTML = originalText || "🔄 手动刷新余额";
+            
+            // 显示临时toast风格消息
+            const statusMsg = document.getElementById("accountStatus");
+            if (statusMsg) {
+                statusMsg.style.transition = "0.1s";
+                statusMsg.style.backgroundColor = "#e6f7e6";
+                setTimeout(() => { statusMsg.style.backgroundColor = ""; }, 400);
+            }
+        }, 400);
+    }
+
+    // 保存 API Key (模拟加密存储)
+    function saveApiKey() {
+        const inputEl = document.getElementById("apiKeyInput");
+        let key = inputEl.value.trim();
+        if (!key) {
+            alert("API Key不能为空");
+            return;
+        }
+        // 储存模拟（真实场景由tauri后端调用keyring）
+        savedApiKeys[currentProvider] = key;
+        // 界面反馈
+        const saveBtn = document.getElementById("saveApiBtn");
+        const original = saveBtn.innerHTML;
+        saveBtn.innerHTML = "✓ 已保存";
+        setTimeout(() => { saveBtn.innerHTML = original; }, 1200);
+        console.log(`API Key for ${currentProvider} saved (encrypted mock)`);
+    }
+
+    function clearApiKey() {
+        document.getElementById("apiKeyInput").value = "";
+        if (currentProvider === "deepseek") {
+            savedApiKeys.deepseek = "";
+        } else {
+            savedApiKeys.xiaomi = "";
+        }
+        alert("已清除本地模拟密钥（真实环境会同时清除加密存储）");
+    }
+
+    // 切换Provider时更新输入框内容，刷新UI
+    function switchProvider(provider) {
+        currentProvider = provider;
+        // 更新按钮样式
+        document.querySelectorAll(".provider-btn").forEach(btn => {
+            if (btn.getAttribute("data-provider") === provider && !btn.classList.contains("coming-soon")) {
+                btn.classList.add("active");
+            } else {
+                btn.classList.remove("active");
+            }
+        });
+        // 更新API Key占位
+        const inputField = document.getElementById("apiKeyInput");
+        if (provider === "deepseek") {
+            inputField.placeholder = "sk-xxxxxxxx (DeepSeek API Key)";
+            inputField.value = savedApiKeys.deepseek || "";
+        } else if (provider === "xiaomi") {
+            inputField.placeholder = "小米开发者Key (即将接入, 演示占位)";
+            inputField.value = savedApiKeys.xiaomi || "";
+        } else {
+            inputField.placeholder = "未来扩展服务商密钥";
+        }
+        // 重新渲染余额显示（不同数据源）
+        renderBalanceCards();
+        // 重置定时器
+        setupAutoRefresh();
+    }
+
+    // 自动刷新逻辑
+    function setupAutoRefresh() {
+        if (autoRefreshTimer) {
+            clearInterval(autoRefreshTimer);
+            autoRefreshTimer = null;
+        }
+        const selectElem = document.getElementById("autoRefreshSelect");
+        let intervalSecs = parseInt(selectElem.value, 10);
+        if (intervalSecs > 0) {
+            autoRefreshTimer = setInterval(() => {
+                refreshBalance();
+            }, intervalSecs * 1000);
+        }
+    }
+
+    // 监听刷新选择变化
+    function bindEvents() {
+        document.getElementById("manualRefreshBtn")?.addEventListener("click", refreshBalance);
+        document.getElementById("saveApiBtn")?.addEventListener("click", saveApiKey);
+        document.getElementById("clearApiBtn")?.addEventListener("click", clearApiKey);
+        document.getElementById("autoRefreshSelect")?.addEventListener("change", () => {
+            setupAutoRefresh();
+        });
+        
+        // provider切换 (只对非coming-soon生效)
+        const deepseekBtn = document.querySelector(".provider-btn[data-provider='deepseek']");
+        const xiaomiBtn = document.querySelector(".provider-btn[data-provider='xiaomi']");
+        if (deepseekBtn && !deepseekBtn.classList.contains("coming-soon")) {
+            deepseekBtn.addEventListener("click", () => switchProvider("deepseek"));
+        }
+        // 小米虽然标记coming-soon，但也模拟切换准备（预览扩展能力，但保留不可点击样式？ 目前coming-soon disabled，不能切换）
+        // 但为了展示扩展架构，允许点击演示（去掉disabled属性）。为体现未来扩展，我们额外处理下让小米可预览切换，但样式保留模拟。
+        // 为了方便展示UI的多服务商扩展能力，我们启用小米切换演示（更改样式但依然提示即将支持）
+        if (xiaomiBtn) {
+            xiaomiBtn.disabled = false;
+            xiaomiBtn.classList.remove("coming-soon");
+            xiaomiBtn.classList.add("provider-btn");
+            xiaomiBtn.addEventListener("click", () => {
+                switchProvider("xiaomi");
+                // 显示提示条表明扩展架构支持
+                const hint = document.createElement("div");
+                hint.innerText = "✨ 小米API扩展架构已预留，实际接入时对接小米配额接口即可";
+                hint.style.position = "fixed";
+                hint.style.bottom = "20px";
+                hint.style.left = "20px";
+                hint.style.background = "#0f172a";
+                hint.style.color = "white";
+                hint.style.padding = "6px 14px";
+                hint.style.borderRadius = "40px";
+                hint.style.fontSize = "12px";
+                hint.style.zIndex = "999";
+                document.body.appendChild(hint);
+                setTimeout(() => hint.remove(), 2000);
+            });
+        }
+    }
+
+    // 初始加载
+    function init() {
+        renderBalanceCards();
+        bindEvents();
+        setupAutoRefresh();
+        // 默认展示DeepSeek api key占位
+        document.getElementById("apiKeyInput").value = savedApiKeys.deepseek || "sk-demo_encrypted_by_tauri_keyring";
+        // 设置活动provider高亮
+        document.querySelector(".provider-btn[data-provider='deepseek']").classList.add("active");
+    }
+
+    init();
+</script>
+</body>
+</html>
